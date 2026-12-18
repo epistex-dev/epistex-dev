@@ -45,7 +45,8 @@ SETUP = [
     ('Terminal', [('Ghostty', 0)]),
     ('Browser', [('Brave', 0)]),
     ('Hardware', [('Core i7-14700', 0), (' \u00b7 20 cores \u00b7 28 threads', 1)]),
-    ('Agents', [('Claude Code', 0), (' \u00b7 Pi \u00b7 T3 Code', 1)]),
+    ('ADE', [('Paseo', 0), (' \u00b7 control plane', 1)]),
+    ('Agent', [('Pi', 0), (' \u00b7 harness', 1)]),
 ]
 SETUP_ALT = 'Setup. ' + ' '.join(f'{k}: {"".join(t for t, _ in v).replace(" \u00b7 ", ", ")}.' for k, v in SETUP)
 # Family names as embedded in the woff2 files (name table), for the colophon.
