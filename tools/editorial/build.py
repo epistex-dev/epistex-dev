@@ -106,9 +106,12 @@ def pencil(s, x0, x1, y, p):
 
 
 def wordmark(s, p, x, y, size, ls):
-    """The Epistex logotype, outlined from Newsreader 500: a katana cut runs through the word (the upper half slides a
-    few px along the blade, a pink hairline marks the edge), the letters shade from ink to pink toward the baseline, and
-    the i is dotless with a petal in place of its dot. Returns the width. (x, y) is the left end of the baseline."""
+    """The Epistex logotype, outlined from Newsreader 500, as a looping katana slash. The word starts whole; a flash
+    crosses it along the blade; then the upper half slides 10 px along the cut (a small overshoot, then it settles) while
+    a pink hairline and bloom appear on the cut edge; the cut pose holds, heals back and rests whole before the next
+    slash (SLASH gives the seconds). Without animation, or under reduced motion, the SVG shows the cut pose.
+    The letters shade from ink to pink toward the baseline and the i is dotless with a petal for its dot.
+    Returns the width. (x, y) is the left end of the baseline."""
     glyphs, wd = outline('nr500', 'Epistex', size, ls, {'i': 'dotlessi'})
     k = size / 172
     yl, yr = -.52 * size, -.20 * size
@@ -116,25 +119,60 @@ def wordmark(s, p, x, y, size, ls):
     a, b, ext = -40 * k, wd + 40 * k, size * 1.2
     ya, yb = yl + slope * a, yl + slope * b
     shift = 10 * k / math.hypot(1, slope)
+    dx, dy = shift, shift * slope - 1.5 * k
     xi = outline('nr500', 'Ep', size, ls)[1] + ls
     iw = outline('nr500', 'i', size, 0, {'i': 'dotlessi'})[1]
     dot_x, dot_y = xi + iw * .52, -.61 * size
     body = ''.join(f'<path d="{d}"/>' for d in glyphs)
+    # Timeline as percentages of one loop.
+    T = sum(SLASH.values())
+    t = {}
+    at = 0.0
+    for name, secs in SLASH.items():
+        t[name] = (at / T * 100, (at + secs) / T * 100)
+        at += secs
+    f0, f1 = t['flash']
+    s0, s1 = t['split']
+    h0, h1 = t['heal']
+    over = s0 + (s1 - s0) * .6
+    L = math.hypot(b - a, yb - ya)
+    ln = .38 * L
+    ang = math.degrees(math.atan(slope))
+    s.css.append(
+        f'.wu,.wh,.ws,.wg{{animation-duration:{T:g}s;animation-iteration-count:infinite}}'
+        f'.wu{{animation-name:wu}}.wh{{animation-name:wh}}.ws{{animation-name:ws;opacity:0}}.wg{{animation-name:wg}}'
+        f'@keyframes wu{{0%,{f1:.2f}%{{transform:none;animation-timing-function:cubic-bezier(.16,1,.3,1)}}'
+        f'{over:.2f}%{{transform:translate({dx * 1.25:.1f}px,{dy * 1.25:.1f}px);animation-timing-function:ease-in-out}}'
+        f'{s1:.2f}%,{h0:.2f}%{{transform:translate({dx:.1f}px,{dy:.1f}px);animation-timing-function:cubic-bezier(.5,0,.2,1)}}'
+        f'{h1:.2f}%,100%{{transform:none}}}}'
+        f'@keyframes wh{{0%,{f1:.2f}%{{opacity:0}}{f1 + (s1 - s0) * .25:.2f}%,{h0:.2f}%{{opacity:1}}{h1:.2f}%,100%{{opacity:0}}}}'
+        f'@keyframes ws{{0%,{f0:.2f}%{{opacity:0;transform:translateX({-ln:.0f}px);animation-timing-function:cubic-bezier(.55,0,.9,.5)}}'
+        f'{f0 + (f1 - f0) * .12:.2f}%{{opacity:1}}{f0 + (f1 - f0) * .85:.2f}%{{opacity:1}}'
+        f'{f1:.2f}%,100%{{opacity:0;transform:translateX({L:.0f}px)}}}}'
+        f'@keyframes wg{{0%,{f0:.2f}%{{opacity:{p["mark_glow"]}}}{f1:.2f}%{{opacity:{float(p["mark_glow"]) * 2.4:.2f}}}{s1 + 2:.2f}%,100%{{opacity:{p["mark_glow"]}}}}}'
+        '@media (prefers-reduced-motion:reduce){.wu,.wh,.ws,.wg{animation:none}}')
     s.add(f'<g transform="translate({x:.1f} {y:.1f})"><defs>'
           f'<linearGradient id="wmg" gradientUnits="userSpaceOnUse" x1="0" y1="{-.72 * size:.0f}" x2="0" y2="{.3 * size:.0f}">'
           f'<stop offset=".35" stop-color="{p["mark_top"]}"/><stop offset="1" stop-color="{p["mark_bot"]}"/></linearGradient>'
           f'<linearGradient id="wmc" gradientUnits="userSpaceOnUse" x1="{a:.0f}" y1="{ya:.0f}" x2="{b:.0f}" y2="{yb:.0f}">'
           f'<stop offset="0" stop-color="{p["acc"]}" stop-opacity="0"/><stop offset=".3" stop-color="{p["acc"]}"/>'
           f'<stop offset=".75" stop-color="{p["ink"]}"/><stop offset="1" stop-color="{p["ink"]}" stop-opacity="0"/></linearGradient>'
+          f'<linearGradient id="wms" gradientUnits="userSpaceOnUse" x1="0" x2="{ln:.0f}">'
+          f'<stop offset="0" stop-color="{p["acc"]}" stop-opacity="0"/><stop offset=".7" stop-color="{p["petal"]}"/>'
+          f'<stop offset="1" stop-color="{p["flash"]}"/></linearGradient>'
           f'<filter id="wmb" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="{9 * k:.1f}"/></filter>'
           f'<g id="wm">{body}</g>'
-          f'<clipPath id="wmu"><path d="M{a:.0f} {ya:.1f}L{b:.0f} {yb:.1f}V{-ext:.0f}H{a:.0f}Z"/></clipPath>'
+          f'<clipPath id="wmu"><path d="M{a:.0f} {ya + .8 * k:.1f}L{b:.0f} {yb + .8 * k:.1f}V{-ext:.0f}H{a:.0f}Z"/></clipPath>'
           f'<clipPath id="wml"><path d="M{a:.0f} {ya:.1f}L{b:.0f} {yb:.1f}V{ext:.0f}H{a:.0f}Z"/></clipPath></defs>'
-          f'<use href="#wm" fill="{p["acc"]}" opacity="{p["mark_glow"]}" filter="url(#wmb)"/>'
+          f'<use class="wg" href="#wm" fill="{p["acc"]}" opacity="{p["mark_glow"]}" filter="url(#wmb)"/>'
           f'<use href="#wm" fill="url(#wmg)" clip-path="url(#wml)"/>'
-          f'<use href="#wm" fill="url(#wmg)" clip-path="url(#wmu)" transform="translate({shift:.1f} {shift * slope - 1.5 * k:.1f})"/>'
-          f'<line x1="{a:.0f}" y1="{ya:.1f}" x2="{b:.0f}" y2="{yb:.1f}" stroke="url(#wmc)" stroke-width="{8 * k:.1f}" stroke-opacity=".2"/>'
-          f'<line x1="{a:.0f}" y1="{ya:.1f}" x2="{b:.0f}" y2="{yb:.1f}" stroke="url(#wmc)" stroke-width="{1.6 * k:.1f}"/>'
+          f'<use class="wu" href="#wm" fill="url(#wmg)" clip-path="url(#wmu)" transform="translate({dx:.1f} {dy:.1f})"/>'
+          f'<g class="wh"><line x1="{a:.0f}" y1="{ya:.1f}" x2="{b:.0f}" y2="{yb:.1f}" stroke="url(#wmc)" stroke-width="{8 * k:.1f}" stroke-opacity=".2"/>'
+          f'<line x1="{a:.0f}" y1="{ya:.1f}" x2="{b:.0f}" y2="{yb:.1f}" stroke="url(#wmc)" stroke-width="{1.6 * k:.1f}"/></g>'
+          f'<g transform="translate({a:.0f} {ya:.1f}) rotate({ang:.2f})"><g class="ws">'
+          f'<path d="M0 0L{.8 * ln:.0f} {-12 * k:.1f}L{ln:.0f} 0L{.8 * ln:.0f} {12 * k:.1f}Z" fill="{p["acc"]}" opacity=".45"/>'
+          f'<path d="M0 0L{.86 * ln:.0f} {-3.6 * k:.1f}L{ln:.0f} 0L{.86 * ln:.0f} {3.6 * k:.1f}Z" fill="url(#wms)"/>'
+          f'<circle cx="{ln:.0f}" cy="0" r="{3.2 * k:.1f}" fill="{p["flash"]}"/></g></g>'
           f'<g transform="translate({dot_x:.1f} {dot_y:.1f}) rotate(-24) scale({size * .19 / 60:.3f})">'
           f'<path d="{PETAL}" transform="translate(0 30)" fill="{p["petal"]}" stroke="{p["petal_edge"]}" stroke-opacity=".5" stroke-width="2"/></g></g>')
     return wd

@@ -263,11 +263,13 @@ def find_piece(lines, needle, size, ls=0):
 PALETTES = {
     'light': dict(card='#fff8f7', ink='#22191b', ink2='#514346', ink3='#75565d', rule='#e4cfd2',
                   acc='#8d4a5b', acc2='#ffd9e0', on_acc='#ffffff', glow='.4', petal='#ffb1c3', petal2='#c4798f', petal_edge='#8d4a5b',
-                  mark_top='#22191b', mark_bot='#8d4a5b', mark_glow='.12'),
+                  mark_top='#22191b', mark_bot='#8d4a5b', mark_glow='.12', flash='#ffb1c3'),
     'dark': dict(card='#0a0709', ink='#f7eff2', ink2='#d6c2c4', ink3='#a8969a', rule='#3a2d31',
                  acc='#ffb1c3', acc2='#713344', on_acc='#1a0d11', glow='.20', petal='#ffb1c3', petal2='#713344', petal_edge='#ffd9e0',
-                 mark_top='#f7eff2', mark_bot='#ffb1c3', mark_glow='.22'),
+                 mark_top='#f7eff2', mark_bot='#ffb1c3', mark_glow='.22', flash='#ffffff'),
 }
+# The wordmark's slash loop, in seconds: whole, flash across the cut, split, hold the cut pose, heal, whole again.
+SLASH = dict(whole=1.2, flash=.3, split=.6, hold=7.1, heal=.8, pause=6.0)
 COL = {'desk': 846, 'phone': 308}
 PAD = {'desk': 32, 'phone': 18}
 CARD_RADIUS = 16
